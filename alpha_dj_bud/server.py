@@ -161,6 +161,25 @@ class AppState:
         self.version += 1
         return {"ok": True, "restart": restart}
 
+    # -- ⟳ other suggestions -------------------------------------------------
+    ROTATION_MINUTES = 30
+
+    def rotation_levels(self):
+        """{track id: level} of the tracks pushed down with ⟳ in the last 30 min."""
+        limit = time.time() - self.ROTATION_MINUTES * 60
+        self.rotated = {t: v for t, v in self.rotated.items() if v[1] >= limit}
+        return {t: v[0] for t, v in self.rotated.items()}
+
+    def rotate_suggestions(self):
+        """Push the suggestions on screen to the bottom: other suitable tracks
+        come up. Not a dislike: Bud Brain learns nothing from it."""
+        if not self.shown:
+            return
+        self.rotation_round += 1
+        now = time.time()
+        for tid in self.shown:
+            self.rotated[tid] = [self.rotation_round, now]
+
     # -- set / session -------------------------------------------------------
     def new_set(self, save=True):
         with self.lock:
@@ -168,6 +187,8 @@ class AppState:
             self.set_id = "set:%d" % int(self.set_start)
             self.played = []          # track ids in this set
             self.hidden = set()
+            self.rotated = {}         # ⟳ button: track id -> [round, time]
+            self.rotation_round = 0
             self.current_id = None
             self.current_source = None
             self.current_deck = None
@@ -441,7 +462,7 @@ class AppState:
             if lib and current:
                 suggestions, stats = recommender.recommend(
                     lib, current, pool, self.played, self.brain, genre,
-                    self.settings["options"], self.hidden, self.set_id)
+                    self.settings["options"], self.hidden, self.set_id, self.rotation_levels())
             self.shown = [s["id"] for s in suggestions]
             for item in suggestions:
                 fp = lib.file_path(item["id"]) if lib.has_file(item["id"]) else None
@@ -569,6 +590,8 @@ class AppState:
                 s["playlistByGenre"][body.get("genre") or s["genre"]] = body["id"]
             elif name == "current":
                 self.set_current(body["id"], "manual")
+            elif name == "refresh":
+                self.rotate_suggestions()
             elif name == "hide":
                 self.hidden.add(body["id"])
             elif name == "like":

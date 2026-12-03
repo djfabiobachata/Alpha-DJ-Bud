@@ -138,6 +138,7 @@ function renderSuggestions(s) {
   const list = $("nextList");
   const st = s.filterStats || {};
   $("nextInfo").textContent = s.suggestions.length ? `· ${s.suggestions.length}` : "";
+  $("btnRefresh").disabled = !s.suggestions.length;
   const empty = (html) => (list.innerHTML = `<div class="empty">${html}</div>`);
   if (!s.db.ok) empty(t("next.noLib"));
   else if (!s.playlistByGenre[s.genre]) empty(t("next.choosePl", { genre: esc(genreName(s.genre)) }));
@@ -223,6 +224,11 @@ $("selPlaylist").onchange = (e) => act("playlist", { id: e.target.value });
 $("btnNewSet").onclick = () => { if (confirm(t("toast.newSetConfirm"))) act("newset", {}, t("toast.newSet")); };
 $("btnEndSet").onclick = () => act("endset", {}, (r) => t("toast.endSet", { n: r.tracks }));
 $("btnImport").onclick = () => act("import-history", {}, (r) => r.imported ? t("toast.imported", { n: r.imported }) : t("toast.noImport"));
+$("btnRefresh").onclick = () => {
+  const b = $("btnRefresh");
+  b.classList.remove("spin"); void b.offsetWidth; b.classList.add("spin");
+  act("refresh");
+};
 $("btnCompact").onclick = () => {
   const compact = !(S && S.compact);
   act("window", { compact });

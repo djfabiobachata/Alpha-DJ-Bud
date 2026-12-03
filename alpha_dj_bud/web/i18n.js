@@ -176,6 +176,8 @@ const I18N = {
     "sw.bc.error": "Port {port} is busy: choose another port",
     "sw.rbXml": "Using an exported rekordbox.xml: the track on air isn't available, pick it with the search.",
     "status.chooseSoftware": "Choose your DJ software to start",
+    "next.refresh": "Other suggestions: pushes these tracks down for 30 minutes",
+    "pl.appAll": "All djay tracks",
   },
 
   it: {
@@ -352,6 +354,8 @@ const I18N = {
     "sw.bc.error": "La porta {port} è occupata: scegline un'altra",
     "sw.rbXml": "Stai usando un rekordbox.xml esportato: il brano in onda non è disponibile, sceglilo con la ricerca.",
     "status.chooseSoftware": "Scegli il tuo software da DJ per iniziare",
+    "next.refresh": "Altri consigli: sposta in fondo questi brani per 30 minuti",
+    "pl.appAll": "Tutti i brani di djay",
   },
 
   es: {
@@ -528,6 +532,8 @@ const I18N = {
     "sw.bc.error": "El puerto {port} está ocupado: elige otro",
     "sw.rbXml": "Estás usando un rekordbox.xml exportado: el tema que suena no está disponible, elígelo con la búsqueda.",
     "status.chooseSoftware": "Elige tu software de DJ para empezar",
+    "next.refresh": "Otras sugerencias: manda estos temas al final durante 30 minutos",
+    "pl.appAll": "Todos los temas de djay",
   },
 };
 

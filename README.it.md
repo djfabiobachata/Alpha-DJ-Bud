@@ -154,6 +154,7 @@ Bud Brain è la parte dell'app che **impara i tuoi gusti**. Tutto resta sul tuo 
 | Azione | Come |
 |---|---|
 | Caricare in djay | Trascina un consiglio su un deck di djay |
+| Altri consigli | Il piccolo pulsante **⟳** accanto a PROSSIMI BRANI (anche in MINI): i brani sullo schermo vanno in fondo per 30 minuti e salgono altri brani adatti. Premilo ancora per continuare a cambiare; quando non ce ne sono altri tornano i più vecchi. Bud Brain non impara niente da questo |
 | Brano in riproduzione | Automatico da djay (NowPlaying.txt o la sua cronologia). Se serve, impostalo con la ricerca in "Imposta a mano il brano in riproduzione" |
 | Cambiare genere | Clic su **BACHATA / SALSA / ZOUK** (anche nel MINI) |
 | Mi piace / non proporre | **♥** / **✕** sulla riga del consiglio |

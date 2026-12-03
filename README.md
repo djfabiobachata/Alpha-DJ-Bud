@@ -155,6 +155,7 @@ Bud Brain is the part of the app that **learns your taste**. Everything stays on
 | Action | How |
 |---|---|
 | Load into djay | Drag a suggestion onto a djay deck |
+| Other suggestions | The small **⟳** button next to NEXT TRACKS (also in MINI): the tracks on screen go to the bottom for 30 minutes and other suitable tracks come up. Press again to keep rotating; when there are no others, the oldest come back. Bud Brain learns nothing from it |
 | Playing track | Automatic from djay (NowPlaying.txt, or its history). If needed, set it with the search in "Set now playing manually" |
 | Change genre | Click **BACHATA / SALSA / ZOUK** (also in MINI) |
 | Like / don't suggest | **♥** / **✕** on the suggestion row |

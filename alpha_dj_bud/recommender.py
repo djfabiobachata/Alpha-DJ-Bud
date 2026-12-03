@@ -23,8 +23,13 @@ def bpm_delta(a, b, half_double=False):
     return best
 
 
-def recommend(library, current, pool_ids, played_ids, brain, genre, settings, hidden=(), set_id=None):
-    """Return (suggestions, stats). Each suggestion is a dict for the UI."""
+def recommend(library, current, pool_ids, played_ids, brain, genre, settings, hidden=(), set_id=None,
+              rotated=None):
+    """Return (suggestions, stats). Each suggestion is a dict for the UI.
+    `rotated`: {track id: level} of tracks pushed down with the ⟳ button; they
+    go after every track with a lower level (0 = not rotated), so other
+    suitable tracks come up, and the oldest rotated ones come back first."""
+    rotated = rotated or {}
     opts = dict(DEFAULTS)
     opts.update(settings or {})
     by_genre = dict(DEFAULTS["bpmToleranceByGenre"])
@@ -88,10 +93,11 @@ def recommend(library, current, pool_ids, played_ids, brain, genre, settings, hi
             "bpmDelta": round(d, 1),
             "score": round(score * 100),
             "reasons": reasons,
+            "_rot": rotated.get(tid, 0),
         })
         (extra if outside else out).append(item)
 
-    out.sort(key=lambda x: (-x["score"], abs(x["bpmDelta"]), x["title"].lower()))
+    out.sort(key=lambda x: (x["_rot"], -x["score"], abs(x["bpmDelta"]), x["title"].lower()))
     # one track per artist at the top; the artist's other tracks follow later
     first, later, seen = [], [], []
     enough = max(int(opts["limit"]), 5)
@@ -118,6 +124,8 @@ def recommend(library, current, pool_ids, played_ids, brain, genre, settings, hi
     for x in out[limit:]:
         if x.get("bpmTag"):
             head.insert(min(len(head), 5), x)
+    for x in out:
+        x.pop("_rot", None)
     return head[: max(limit, len(head))], stats
 
 
@@ -135,7 +143,7 @@ def _bpm_picks(items, extra=()):
 
     def pick(sign):
         c = [x for x in pool if MIN_BPM_STEP - 0.05 <= sign * x["bpmDelta"] <= MAX_BPM_STEP + 0.05]
-        c.sort(key=lambda x: (round(abs(x["bpmDelta"])), -x["score"]))
+        c.sort(key=lambda x: (x.get("_rot", 0), round(abs(x["bpmDelta"])), -x["score"]))
         return c[0] if c else None
 
     picks = []
