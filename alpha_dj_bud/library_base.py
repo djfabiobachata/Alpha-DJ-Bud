@@ -158,6 +158,7 @@ class BaseLibrary:
         self.apple_music = None   # data from music_library.load(), merged on each load
         self.local_files = None   # data from local_files.scan(), merged on each load
         self._fs_roots = []
+        self.song_of = {}         # track id -> song id, only for songs with copies
 
     # -- to implement ----------------------------------------------------------
     def source_mtime(self):
@@ -254,6 +255,7 @@ class BaseLibrary:
                                            "parent": "virtual", "children": [], "tracks": own}
             self._merge_apple_music()
             self._merge_local_files()
+            self._group_copies()
             self.error = None
         except Exception as e:  # keep the previous snapshot
             self.tracks, self.playlists, self.locations = old
@@ -261,6 +263,18 @@ class BaseLibrary:
             return False
         self.loaded_mtime = mtime
         return True
+
+    def _group_copies(self):
+        from .duplicates import group_songs
+        try:
+            self.song_of = group_songs(self.tracks)
+        except Exception:   # never block the library for this
+            self.song_of = {}
+
+    def copies_of(self, track_id):
+        """Other files of the same song (empty if none)."""
+        sid = self.song_of.get(track_id)
+        return [t for t, s in self.song_of.items() if s == sid and t != track_id] if sid else []
 
     # -- Apple Music --------------------------------------------------------------
     def apple_music_ids(self):

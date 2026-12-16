@@ -440,6 +440,7 @@ $("btnSettings").onclick = () => {
   $("optArtist").value = o.artistWindow; $("optLimit").value = o.limit;
   $("optVariety").value = String(o.variety ?? 50);
   $("optTritone").checked = o.includeTritone; $("optHalf").checked = o.halfDouble; $("optReplays").checked = o.avoidReplays;
+  $("optDedupe").checked = o.dedupeSongs !== false;
   $("optComments").checked = S.keyFromComments; $("optAutoGenre").checked = S.autoGenre;
   $("optLiveBpm").checked = S.liveBpm !== false;
   const ls = S.liveStatus || {};
@@ -464,7 +465,7 @@ $("btnSaveSettings").onclick = () => {
       bpmToleranceByGenre: { bachata: num($("optTolB").value, 4), salsa: num($("optTolS").value, 6), zouk: num($("optTolZ").value, 10) },
       artistWindow: parseInt($("optArtist").value, 10) || 0,
       limit: parseInt($("optLimit").value, 10) || 15, includeTritone: $("optTritone").checked,
-      halfDouble: $("optHalf").checked, avoidReplays: $("optReplays").checked,
+      halfDouble: $("optHalf").checked, avoidReplays: $("optReplays").checked, dedupeSongs: $("optDedupe").checked,
       variety: parseInt($("optVariety").value, 10),
     },
     keyFromComments: $("optComments").checked, autoGenre: $("optAutoGenre").checked,

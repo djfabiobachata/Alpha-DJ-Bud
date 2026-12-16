@@ -10,6 +10,7 @@ DEFAULTS = {
     "includeTritone": True,    # +6 rule (3A -> 9A / 9B)
     "limit": 15,
     "variety": 50,             # 0 = always the best match, 100 = maximum rotation
+    "dedupeSongs": True,       # copies of one song (other files) count as one track
 }
 
 
@@ -44,6 +45,13 @@ def recommend(library, current, pool_ids, played_ids, brain, genre, settings, hi
     blocked_artists += [artists.artist_set(t.artist, t.title) for t in recent if t]
     played = set(played_ids)
     hidden = set(hidden)
+    # copies of one song in other files: the same song for every rule
+    song_of = (getattr(library, "song_of", None) or {}) if opts.get("dedupeSongs", True) else {}
+    song = lambda t: song_of.get(t, t)   # noqa: E731
+    if song_of:
+        played = {song(t) for t in played}
+        hidden = {song(t) for t in hidden}
+    cur_song = song(current.id)
     conf = brain.confidence(genre) if brain else 0.0
     w_learn = 0.35 * conf
     variety = max(0.0, min(1.0, float(opts.get("variety", 50)) / 100.0))
@@ -52,12 +60,12 @@ def recommend(library, current, pool_ids, played_ids, brain, genre, settings, hi
     out, extra = [], []   # extra: outside the tolerance, only for the up/down picks
     reach = max(tol, MAX_BPM_STEP)
     for tid in pool_ids:
-        if tid == current.id or tid in hidden:
+        if tid == current.id or song(tid) == cur_song or song(tid) in hidden:
             continue
         t = library.get(tid)
         if t is None:
             continue
-        if opts["avoidReplays"] and tid in played:
+        if opts["avoidReplays"] and song(tid) in played:
             stats["played"] += 1
             continue
         if not t.key or not t.bpm or not current.key or not current.bpm:
@@ -94,10 +102,16 @@ def recommend(library, current, pool_ids, played_ids, brain, genre, settings, hi
             "score": round(score * 100),
             "reasons": reasons,
             "_rot": rotated.get(tid, 0),
+            "_song": song(tid),
         })
         (extra if outside else out).append(item)
 
     out.sort(key=lambda x: (x["_rot"], -x["score"], abs(x["bpmDelta"]), x["title"].lower()))
+    if song_of:   # one file per song: the best-scoring copy
+        kept = set()
+        out = [x for x in out if not (x["_song"] in kept or kept.add(x["_song"]))]
+        extra.sort(key=lambda x: -x["score"])
+        extra = [x for x in extra if not (x["_song"] in kept or kept.add(x["_song"]))]
     # one track per artist at the top; the artist's other tracks follow later
     first, later, seen = [], [], []
     enough = max(int(opts["limit"]), 5)
@@ -126,6 +140,7 @@ def recommend(library, current, pool_ids, played_ids, brain, genre, settings, hi
             head.insert(min(len(head), 5), x)
     for x in out:
         x.pop("_rot", None)
+        x.pop("_song", None)
     return head[: max(limit, len(head))], stats
 
 

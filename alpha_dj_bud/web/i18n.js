@@ -178,6 +178,7 @@ const I18N = {
     "status.chooseSoftware": "Choose your DJ software to start",
     "next.refresh": "Other suggestions: pushes these tracks down for 30 minutes",
     "pl.appAll": "All djay tracks",
+    "set.dedupe": "Recognise copies of the same song (other files, same title and artist)",
   },
 
   it: {
@@ -356,6 +357,7 @@ const I18N = {
     "status.chooseSoftware": "Scegli il tuo software da DJ per iniziare",
     "next.refresh": "Altri consigli: sposta in fondo questi brani per 30 minuti",
     "pl.appAll": "Tutti i brani di djay",
+    "set.dedupe": "Riconosci le copie dello stesso brano (altri file, stesso titolo e artista)",
   },
 
   es: {
@@ -534,6 +536,7 @@ const I18N = {
     "status.chooseSoftware": "Elige tu software de DJ para empezar",
     "next.refresh": "Otras sugerencias: manda estos temas al final durante 30 minutos",
     "pl.appAll": "Todos los temas de djay",
+    "set.dedupe": "Reconocer copias del mismo tema (otros archivos, mismo título y artista)",
   },
 };
 
