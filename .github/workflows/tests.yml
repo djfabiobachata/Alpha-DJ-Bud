@@ -67,3 +67,10 @@ jobs:
           $html = Invoke-WebRequest http://127.0.0.1:8799/ -UseBasicParsing
           if ($html.StatusCode -ne 200) { throw "page not served" }
           Stop-Process -Id $p.Id -Force
+      - name: Real window, icon and drag (WebView2 + WinForms)
+        shell: pwsh
+        run: |
+          $py = Join-Path $env:LOCALAPPDATA "Alpha DJ Bud\venv\Scripts\python.exe"
+          $app = Join-Path $env:LOCALAPPDATA "Alpha DJ Bud\app"
+          & $py tools\windows\ci_smoke.py $app
+          if ($LASTEXITCODE -ne 0) { throw "window/drag check failed" }
