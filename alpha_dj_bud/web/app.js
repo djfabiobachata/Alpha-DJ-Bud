@@ -65,6 +65,7 @@ const reasonText = (r) => t("why." + r.code, { n: r.n });
 
 function render(s) {
   S = s;
+  if (s.platform && s.platform !== PLATFORM) { PLATFORM = s.platform; setLanguage(s.language || LANG); }
   if (setApp(s.software)) setLanguage(s.language || LANG);
   if (s.language && s.language !== LANG) setLanguage(s.language);
   showPicker(s);
@@ -319,18 +320,33 @@ window.addEventListener("resize", sendDragRows);
 window.addEventListener("pywebviewready", () => { rowsSig = ""; sendDragRows(); });
 setInterval(sendDragRows, 1000);
 
-let dragRow = null;
+let dragRow = null, dragFrom = null;
 $("nextList").addEventListener("mousedown", (e) => {
   const row = e.target.closest(".trk.can-drag");
   if (!row || e.button !== 0 || e.target.closest("button") || !nativeDrag()) return;
-  e.preventDefault();               // no text selection: macOS does the drag
+  e.preventDefault();               // no text selection: the system does the drag
   dragRow = row;
+  dragFrom = { x: e.clientX, y: e.clientY };
   row.classList.add("dragging");
+});
+// Windows: the page starts the drag after a small move (mouse still down)
+document.addEventListener("mousemove", (e) => {
+  if (PLATFORM !== "win" || !dragRow || !dragFrom || !(e.buttons & 1)) return;
+  if (Math.hypot(e.clientX - dragFrom.x, e.clientY - dragFrom.y) < 4) return;
+  const row = dragRow;
+  dragFrom = null;
+  window.pywebview.api.start_drag(row.dataset.id).then((r) => {
+    row.classList.remove("dragging");
+    if (dragRow === row) dragRow = null;
+    if (r && !r.ok && r.code === "noFile") toast(t("drag.noFile"));
+    else if (r && !r.ok) toast(t("drag.notStarted") + (r.error ? " (" + r.error + ")" : ""));
+  }).catch(() => {});
 });
 const endDrag = () => {
   const row = dragRow; dragRow = null;
   if (row) row.classList.remove("dragging");
-  if (!nativeDrag()) return;
+  dragFrom = null;
+  if (!nativeDrag() || PLATFORM === "win") return;   // Windows reports in start_drag
   setTimeout(async () => {
     try {
       const st = await window.pywebview.api.drag_status();

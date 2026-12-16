@@ -132,7 +132,7 @@ const I18N = {
     "tag.up": "to go up in BPM",
     "tag.down": "to go down in BPM",
     "set.tolGenre": "BPM tolerance (±) per genre",
-    "grp.files": "Folders on the Mac",
+    "grp.files": "Folders on this computer",
     "fold.title": "FOLDERS ON THE MAC",
     "fold.hint": "Choose folders with your music (also on USB drives); each sub-folder becomes a playlist. Key/BPM from djay's analysis or from the file tags/name.",
     "fold.add": "+ ADD FOLDER",
@@ -157,8 +157,8 @@ const I18N = {
     "live.why.noBpm": "title found, but no BPM next to it (show the BPM on the deck in djay)",
     "sw.title": "WHICH DJ SOFTWARE DO YOU USE?",
     "sw.intro": "Alpha DJ Bud reads the library and the track on air from your DJ software. You can change it any time in ⚙ Settings.",
-    "sw.found": "✓ library found on this Mac",
-    "sw.notFound": "library not found on this Mac",
+    "sw.found": "✓ library found on this computer",
+    "sw.notFound": "library not found on this computer",
     "sw.start": "START",
     "sw.pick": "Choose a DJ software",
     "set.software": "DJ software",
@@ -179,6 +179,10 @@ const I18N = {
     "next.refresh": "Other suggestions: pushes these tracks down for 30 minutes",
     "pl.appAll": "All djay tracks",
     "set.dedupe": "Recognise copies of the same song (other files, same title and artist)",
+    "set.musicErr.win": "Apple Music / iTunes library not found. In iTunes turn on Edit → Preferences → Advanced → \"Share iTunes Library XML with other applications\"; in Apple Music choose File → Library → Export Library and save it in your Music folder. Then press Retry",
+    "set.musicRetrying.win": "Reading the Apple Music / iTunes library…",
+    "live.err.noUia": "Missing component: run the update again",
+    "upd.err.locked": "Windows didn't let me replace the app (a file is busy): close Alpha DJ Bud and open it again, then retry",
   },
 
   it: {
@@ -311,7 +315,7 @@ const I18N = {
     "tag.up": "consiglio per salire di BPM",
     "tag.down": "consiglio per scendere di BPM",
     "set.tolGenre": "Tolleranza BPM (±) per genere",
-    "grp.files": "Cartelle sul Mac",
+    "grp.files": "Cartelle sul computer",
     "fold.title": "CARTELLE SUL MAC",
     "fold.hint": "Scegli le cartelle con la tua musica (anche su chiavette USB); ogni sottocartella diventa una playlist. Key/BPM dall'analisi di djay o dai tag/nome del file.",
     "fold.add": "+ AGGIUNGI CARTELLA",
@@ -336,8 +340,8 @@ const I18N = {
     "live.why.noBpm": "titolo trovato, ma nessun BPM vicino (mostra il BPM sul deck in djay)",
     "sw.title": "QUALE SOFTWARE DA DJ USI?",
     "sw.intro": "Alpha DJ Bud legge la libreria e il brano in onda dal tuo software da DJ. Puoi cambiarlo quando vuoi in ⚙ Impostazioni.",
-    "sw.found": "✓ libreria trovata su questo Mac",
-    "sw.notFound": "libreria non trovata su questo Mac",
+    "sw.found": "✓ libreria trovata su questo computer",
+    "sw.notFound": "libreria non trovata su questo computer",
     "sw.start": "INIZIA",
     "sw.pick": "Scegli un software da DJ",
     "set.software": "Software da DJ",
@@ -358,6 +362,10 @@ const I18N = {
     "next.refresh": "Altri consigli: sposta in fondo questi brani per 30 minuti",
     "pl.appAll": "Tutti i brani di djay",
     "set.dedupe": "Riconosci le copie dello stesso brano (altri file, stesso titolo e artista)",
+    "set.musicErr.win": "Libreria di Apple Music / iTunes non trovata. In iTunes attiva Modifica → Preferenze → Avanzate → \"Condividi XML della libreria di iTunes con altre applicazioni\"; in Apple Music scegli File → Libreria → Esporta libreria e salvala nella cartella Musica. Poi premi Riprova",
+    "set.musicRetrying.win": "Lettura della libreria di Apple Music / iTunes…",
+    "live.err.noUia": "Componente mancante: rifai l'aggiornamento",
+    "upd.err.locked": "Windows non mi ha lasciato sostituire l'app (un file è in uso): chiudi Alpha DJ Bud, riaprilo e riprova",
   },
 
   es: {
@@ -490,7 +498,7 @@ const I18N = {
     "tag.up": "para subir de BPM",
     "tag.down": "para bajar de BPM",
     "set.tolGenre": "Tolerancia BPM (±) por género",
-    "grp.files": "Carpetas del Mac",
+    "grp.files": "Carpetas en el ordenador",
     "fold.title": "CARPETAS DEL MAC",
     "fold.hint": "Elige las carpetas con tu música (también en memorias USB); cada subcarpeta se convierte en una playlist. Key/BPM del análisis de djay o de las etiquetas/nombre del archivo.",
     "fold.add": "+ AÑADIR CARPETA",
@@ -515,8 +523,8 @@ const I18N = {
     "live.why.noBpm": "título encontrado, pero sin BPM cerca (muestra el BPM en el deck de djay)",
     "sw.title": "¿QUÉ SOFTWARE DE DJ USAS?",
     "sw.intro": "Alpha DJ Bud lee la biblioteca y el tema que suena desde tu software de DJ. Puedes cambiarlo cuando quieras en ⚙ Ajustes.",
-    "sw.found": "✓ biblioteca encontrada en este Mac",
-    "sw.notFound": "biblioteca no encontrada en este Mac",
+    "sw.found": "✓ biblioteca encontrada en este ordenador",
+    "sw.notFound": "biblioteca no encontrada en este ordenador",
     "sw.start": "EMPEZAR",
     "sw.pick": "Elige un software de DJ",
     "set.software": "Software de DJ",
@@ -537,6 +545,10 @@ const I18N = {
     "next.refresh": "Otras sugerencias: manda estos temas al final durante 30 minutos",
     "pl.appAll": "Todos los temas de djay",
     "set.dedupe": "Reconocer copias del mismo tema (otros archivos, mismo título y artista)",
+    "set.musicErr.win": "Biblioteca de Apple Music / iTunes no encontrada. En iTunes activa Edición → Preferencias → Avanzado → \"Compartir XML de la biblioteca de iTunes con otras aplicaciones\"; en Apple Music elige Archivo → Biblioteca → Exportar biblioteca y guárdala en la carpeta Música. Luego pulsa Reintentar",
+    "set.musicRetrying.win": "Leyendo la biblioteca de Apple Music / iTunes…",
+    "live.err.noUia": "Falta un componente: vuelve a actualizar",
+    "upd.err.locked": "Windows no me dejó reemplazar la app (un archivo está en uso): cierra Alpha DJ Bud, vuelve a abrirla y reintenta",
   },
 };
 
@@ -547,7 +559,9 @@ function appName(s) {
   if (APP.id === "djay" || typeof s !== "string") return s;
   return s.replace(/djay Pro|djay/gi, (m) => (m === m.toUpperCase() ? APP.name.toUpperCase() : APP.name));
 }
+let PLATFORM = "mac";   // "win" on Windows: texts with a ".win" version use it
 function t(key, vars) {
+  if (PLATFORM === "win" && ((I18N[LANG] && I18N[LANG][key + ".win"]) || I18N.en[key + ".win"])) key += ".win";
   let s = appName((I18N[LANG] && I18N[LANG][key]) ?? I18N.en[key] ?? key);
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.split("{" + k + "}").join(v);
   return s;

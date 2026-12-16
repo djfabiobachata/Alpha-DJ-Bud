@@ -1,9 +1,13 @@
 """Fake libraries of VirtualDJ, Serato, Traktor and rekordbox, written in each
 software's own format, for the tests."""
+import ntpath
 import os
 import sqlite3
+import sys
 import struct
 from urllib.parse import quote
+
+WIN = sys.platform == "win32"
 
 # (file name, title, artist, bpm, camelot, musical key)
 SONGS = [
@@ -85,7 +89,8 @@ def serato(root, now=1764000000):
     home = os.path.join(root, "Music", "_Serato_")
     os.makedirs(os.path.join(home, "Subcrates"), exist_ok=True)
     os.makedirs(os.path.join(home, "History", "Sessions"), exist_ok=True)
-    rel = [p.lstrip("/") for p in paths]          # relative to the drive root ("/")
+    # relative to the drive root, with "/" (Serato writes them so on Mac and Windows)
+    rel = [ntpath.splitdrive(p)[1].replace("\\", "/").lstrip("/") if WIN else p.lstrip("/") for p in paths]
     db = _chunk("vrsn", _u16("2.0/Serato Scratch LIVE Database"))
     for r, (_, title, artist, bpm, cam, _mus) in zip(rel, SONGS):
         fields = (_chunk("ttyp", _u16("mp3")) + _chunk("pfil", _u16(r)) + _chunk("tsng", _u16(title))
@@ -129,17 +134,19 @@ def traktor(root):
     os.makedirs(os.path.join(home, "History"), exist_ok=True)
 
     def loc(p):
-        d, f = os.path.split(p)
-        return "/:" + "/:".join(d.strip("/").split("/")) + "/:", f
+        drive, rest = ntpath.splitdrive(p) if WIN else ("", p)
+        d, f = os.path.split(rest)
+        return drive, "/:" + "/:".join(d.replace("\\", "/").strip("/").split("/")) + "/:", f
 
     entries, keys = [], []
     for p, (_, title, artist, bpm, _cam, mus) in zip(paths, SONGS):
-        d, f = loc(p)
-        keys.append("Macintosh HD" + d + f)
-        entries.append('<ENTRY TITLE=%s ARTIST=%s><LOCATION DIR=%s FILE=%s VOLUME="Macintosh HD" VOLUMEID="x"/>'
+        drive, d, f = loc(p)
+        vol = drive or "Macintosh HD"
+        keys.append(vol + d + f)
+        entries.append('<ENTRY TITLE=%s ARTIST=%s><LOCATION DIR=%s FILE=%s VOLUME=%s VOLUMEID="x"/>'
                        '<INFO PLAYTIME="210" KEY=%s/><TEMPO BPM="%.6f" BPM_QUALITY="100"/>'
                        '<MUSICAL_KEY VALUE="%d"/></ENTRY>'
-                       % (_x(title), _x(artist), _x(d), _x(f), _x(mus), bpm, TRAKTOR_KEY[mus]))
+                       % (_x(title), _x(artist), _x(d), _x(f), _x(vol), _x(mus), bpm, TRAKTOR_KEY[mus]))
 
     def plist(name, items):
         return ('<NODE TYPE="PLAYLIST" NAME=%s><PLAYLIST ENTRIES="%d" TYPE="LIST" UUID="u">' % (_x(name), len(items))
@@ -236,7 +243,8 @@ def rekordbox_play(db, cid, when_text, n):
 def rekordbox_xml(root):
     paths = audio(root)
     tracks = "".join('<TRACK TrackID="%d" Name=%s Artist=%s AverageBpm="%.2f" Tonality=%s TotalTime="210" Location=%s/>'
-                     % (i + 1, _x(s[1]), _x(s[2]), s[3], _x(s[5]), _x("file://localhost" + quote(p)))
+                     % (i + 1, _x(s[1]), _x(s[2]), s[3], _x(s[5]),
+                        _x("file://localhost" + ("/" + quote(p.replace("\\", "/"), safe="/:") if WIN else quote(p))))
                      for i, (p, s) in enumerate(zip(paths, SONGS)))
     xml = ('<?xml version="1.0" encoding="UTF-8"?><DJ_PLAYLISTS Version="1.0.0"><COLLECTION Entries="5">%s</COLLECTION>'
            '<PLAYLISTS><NODE Type="0" Name="ROOT" Count="1"><NODE Type="0" Name="Bachata" Count="1">'

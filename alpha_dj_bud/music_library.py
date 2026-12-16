@@ -1,7 +1,10 @@
-"""Apple's Music app library (the "Music" source in djay), macOS only.
+"""Apple's Music app library (the "Music" source in djay).
 
-Read through Apple's iTunesLibrary framework (pyobjc-framework-iTunesLibrary).
-The first time, macOS asks to allow access to "Media & Apple Music".
+Mac: read through Apple's iTunesLibrary framework (pyobjc-framework-iTunesLibrary);
+the first time, macOS asks to allow access to "Media & Apple Music".
+Windows: read from the library's XML file, written by iTunes ("Share iTunes
+Library XML with other applications") or exported from Apple Music / iTunes
+(File > Library > Export Library) into the Music folder.
 Returns plain Python data so merging it into the djay library is cheap.
 """
 import re
@@ -68,7 +71,12 @@ def load():
     First Apple's iTunesLibrary framework; if that fails, ask the Music app
     itself (JavaScript for Automation)."""
     if sys.platform != "darwin":
-        raise MusicLibraryError("notMac")
+        xml = find_library_xml()
+        if not xml:
+            raise MusicLibraryError("noXml")
+        data = load_library_xml(xml)
+        data["method"] = "XML: " + xml
+        return data
     errors = []
     try:
         data = _load_itlibrary()
@@ -85,6 +93,83 @@ def load():
     except Exception as e:
         errors.append("Music app: %s" % e)
     raise MusicLibraryError(" | ".join(errors))
+
+
+XML_NAMES = ("iTunes Music Library.xml", "iTunes Library.xml", "Library.xml", "Apple Music Library.xml",
+             "Libreria.xml", "Biblioteca.xml")
+
+
+def find_library_xml():
+    """The newest iTunes / Apple Music library XML in the Music folder (Windows)."""
+    import glob
+    import os
+    from . import paths
+    found = []
+    for music in dict.fromkeys([paths.music_dir(), paths.home("Music")]):
+        for sub in ("iTunes", "Apple Music", "Music", ""):
+            for name in XML_NAMES:
+                p = os.path.join(music, sub, name) if sub else os.path.join(music, name)
+                if os.path.isfile(p):
+                    found.append(p)
+        found += glob.glob(os.path.join(glob.escape(music), "iTunes", "*.xml"))
+    found = [p for p in dict.fromkeys(found) if os.path.getsize(p) > 200]
+    return max(found, key=os.path.getmtime) if found else None
+
+
+def load_library_xml(path):
+    """iTunes / Apple Music library XML (a property list) -> same data as on Mac."""
+    import plistlib
+    from .paths import from_file_url
+    with open(path, "rb") as f:
+        lib = plistlib.load(f)
+    by_track_id = {}
+    tracks = {}
+    for tid, it in (lib.get("Tracks") or {}).items():
+        if it.get("Podcast") or it.get("Movie") or it.get("TV Show") or it.get("Music Video"):
+            continue
+        kind = str(it.get("Kind") or "").lower()
+        if "video" in kind or "book" in kind:
+            continue
+        pid = _pid_hex(it.get("Persistent ID"))
+        if pid is None:
+            continue
+        loc = it.get("Location")
+        tracks[pid] = {
+            "pid": pid,
+            "title": str(it.get("Name") or ""),
+            "artist": str(it.get("Artist") or ""),
+            "bpm": float(it.get("BPM") or 0) or None,
+            "comments": str(it.get("Comments") or ""),
+            "duration": (it.get("Total Time") or 0) / 1000.0 or None,
+            "genre": str(it.get("Genre") or ""),
+            "path": from_file_url(loc) if loc and str(loc).startswith("file:") else None,
+        }
+        by_track_id[str(it.get("Track ID", tid))] = pid
+    playlists = []
+    for pl in lib.get("Playlists") or []:
+        if pl.get("Master") or pl.get("Visible") is False:
+            continue
+        items = [by_track_id.get(str(i.get("Track ID"))) for i in (pl.get("Playlist Items") or [])]
+        items = [i for i in items if i in tracks]
+        special = bool(pl.get("Distinguished Kind"))
+        if special and not items:
+            continue
+        playlists.append({
+            "pid": _pid_hex(pl.get("Playlist Persistent ID")),
+            "parent": _pid_hex(pl.get("Parent Persistent ID")),
+            "name": str(pl.get("Name") or ""),
+            "folder": bool(pl.get("Folder")),
+            "special": special,
+            "items": items,
+        })
+    return {"tracks": tracks, "playlists": [p for p in playlists if p["pid"] is not None]}
+
+
+def _pid_hex(v):
+    try:
+        return int(str(v), 16) if v else None
+    except ValueError:
+        return None
 
 
 def _load_itlibrary():

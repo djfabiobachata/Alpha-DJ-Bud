@@ -12,8 +12,10 @@ so nothing here depends on positions or on a particular layout:
   3. take the BPM value closest to that title on screen. djay shows deck BPMs
      with a decimal ("126.0"); whole numbers are only used as a last resort.
 
-Read-only: nothing in djay is touched. Needs the Accessibility permission
+Read-only: nothing in djay is touched. Mac: needs the Accessibility permission
 for Alpha DJ Bud (System Settings > Privacy & Security > Accessibility).
+Windows: the same through UI Automation (the `uiautomation` package), no
+permission needed; the window is found by the program's .exe name.
 """
 import math
 import re
@@ -97,16 +99,48 @@ def pick_bpm(items, title, expected=None):
     return best[1], best[2], "ok"
 
 
+def _exe_name(pid):
+    """Lower-case .exe name of a Windows process (e.g. 'virtualdj.exe')."""
+    import ctypes
+    from ctypes import wintypes
+    k32 = ctypes.windll.kernel32
+    h = k32.OpenProcess(0x1000, False, int(pid))   # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return None
+    try:
+        buf = ctypes.create_unicode_buffer(1024)
+        size = wintypes.DWORD(1024)
+        if k32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(size)):
+            return buf.value.replace("/", "\\").rsplit("\\", 1)[-1].lower()
+        return None
+    finally:
+        k32.CloseHandle(h)
+
+
 class DeckReader:
-    def __init__(self, bundles=("com.algoriddim.djay",)):
+    def __init__(self, bundles=("com.algoriddim.djay",), exes=("djay",)):
         self.bundles = tuple(b.lower() for b in bundles)
+        self.exes = tuple(e.lower() for e in exes)
+        self.win = sys.platform == "win32"
         self.AS = None
+        self.auto = None
+        self._uia_init = None
         self.found_at = 0.0
         self.elements = []   # [(element, attribute, frame)]
         self.window = None
         self.info = ""
 
     def _imports(self):
+        if self.win:
+            if self.auto is None:
+                try:
+                    import uiautomation as auto
+                except ImportError as e:
+                    raise DeckReaderError("noUia", str(e))
+                self.auto = auto
+            if self._uia_init is None:   # COM for this thread
+                self._uia_init = self.auto.UIAutomationInitializerInThread()
+            return
         if sys.platform != "darwin":
             raise DeckReaderError("notMac")
         if self.AS is None:
@@ -132,12 +166,16 @@ class DeckReader:
 
     def permission(self, prompt=False):
         self._imports()
+        if self.win:
+            return True
         if prompt:
             return bool(self.AS.AXIsProcessTrustedWithOptions({self.AS.kAXTrustedCheckOptionPrompt: True}))
         return bool(self.AS.AXIsProcessTrusted())
 
     def _find(self):
         self._imports()
+        if self.win:
+            return self._find_win()
         if not self.permission():
             raise DeckReaderError("noPermission")
         pid = None
@@ -173,7 +211,68 @@ class DeckReader:
         self.elements = elements
         self.found_at = time.time()
 
+    # -- Windows (UI Automation) -------------------------------------------------
+    def _find_win(self):
+        auto = self.auto
+        wins = []
+        for w in auto.GetRootControl().GetChildren():
+            try:
+                exe = _exe_name(w.ProcessId)
+            except Exception:
+                continue
+            if exe and any(e in exe for e in self.exes):
+                r = w.BoundingRectangle
+                wins.append((r.width() * r.height(), w))
+        if not wins:
+            raise DeckReaderError("notRunning")
+        win = max(wins, key=lambda x: x[0])[1]
+        r = win.BoundingRectangle
+        self.window = (r.left, r.top, r.width(), r.height())
+        elements, queue, seen = [], [(win, 0)], 0
+        skip = ("DataGridControl", "TableControl", "ListControl", "TreeControl")
+        while queue and seen < 8000:
+            el, depth = queue.pop(0)
+            seen += 1
+            try:
+                kind = el.ControlTypeName
+            except Exception:
+                continue
+            if kind in skip:
+                continue
+            if kind in ("TextControl", "EditControl", "ButtonControl", "CustomControl", "PaneControl"):
+                try:
+                    rc = el.BoundingRectangle
+                    f = (rc.left, rc.top, rc.width(), rc.height())
+                except Exception:
+                    f = None
+                if f and f[2] > 0 and f[3] > 0 and kind != "PaneControl":
+                    elements.append((el, kind, f))
+            if depth < 40:
+                try:
+                    queue.extend((c, depth + 1) for c in el.GetChildren())
+                except Exception:
+                    pass
+        self.elements = elements
+        self.found_at = time.time()
+
+    def _text_win(self, el, kind):
+        try:
+            if kind == "EditControl":
+                v = el.GetValuePattern().Value
+                if v:
+                    return v
+            return el.Name
+        except Exception:
+            return None
+
     def _items(self):
+        if self.win:
+            out = []
+            for el, kind, f in self.elements:
+                v = self._text_win(el, kind)
+                if v:
+                    out.append({"text": str(v), "frame": f})
+            return out
         out = []
         for el, attr, f in self.elements:
             v = self.get(el, attr)

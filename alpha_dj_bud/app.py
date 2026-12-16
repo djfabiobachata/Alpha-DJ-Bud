@@ -1,7 +1,8 @@
 """Entry point: starts the local server and opens the Alpha DJ Bud window.
 
 Window priority:
-  1. pywebview (native macOS window, can stay on top of djay in compact mode)
+  1. pywebview (native window: Cocoa on Mac, WinForms + WebView2 on Windows;
+     it can stay on top of the DJ software in compact mode)
   2. Google Chrome / Edge / Brave in "app" mode (small chromeless window)
   3. default browser
 """
@@ -16,6 +17,9 @@ import webbrowser
 from .server import AppState, start_server
 
 CHROME_APPS = [
+    os.path.expandvars(r"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"),
+    os.path.expandvars(r"%ProgramFiles%\Google\Chrome\Application\chrome.exe"),
+    os.path.expandvars(r"%LocalAppData%\Google\Chrome\Application\chrome.exe"),
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
     "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
@@ -59,15 +63,60 @@ def brand_macos_process():
         print("branding:", e)
 
 
+def drag_module():
+    """The native drag for this system (Mac: Cocoa, Windows: WinForms)."""
+    if sys.platform == "win32":
+        from . import native_drag_win as m
+    else:
+        from . import native_drag as m
+    return m
+
+
+def brand_windows_process():
+    """Own taskbar entry and icon instead of Python's (before the window opens)."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("AlphaDJBud.App")
+    except Exception as e:
+        print("branding:", e)
+
+
+def set_windows_icon(window):
+    if sys.platform != "win32":
+        return
+    try:
+        import clr
+        clr.AddReference("System.Drawing")
+        from System.Drawing import Icon
+        from System import Action
+        ico = os.path.join(ASSETS, "AppIcon.ico")
+        form = window.native
+        if form is not None and os.path.exists(ico):
+            form.Invoke(Action(lambda: setattr(form, "Icon", Icon(ico))))
+    except Exception as e:
+        print("icon:", e)
+
+
 class JsApi:
     """Functions the page can call through window.pywebview.api (native window)."""
 
     def __init__(self, state):
         self._state = state
 
+    def platform(self):
+        return "win" if sys.platform == "win32" else "mac"
+
     def drag_status(self):
-        from . import native_drag
-        return native_drag.status()
+        return drag_module().status()
+
+    def start_drag(self, track_id):
+        """Windows: the page starts the drag (mouse still down)."""
+        m = drag_module()
+        if not hasattr(m, "start"):
+            return {"ok": False, "code": "notHere"}
+        return m.start(track_id)
 
     def pick_folder(self):
         """Native folder chooser (Finder)."""
@@ -79,8 +128,7 @@ class JsApi:
         return list(res or [])
 
     def set_drag_rows(self, rows):
-        from . import native_drag
-        native_drag.set_rows(rows)
+        drag_module().set_rows(rows)
         return True
 
 
@@ -112,6 +160,7 @@ def main(argv=None):
         try:
             import webview  # pywebview
             brand_macos_process()
+            brand_windows_process()
             compact = state.settings.get("compact")
             f = state.window_frame(state.window_mode(), state._screens())
             kw = {"x": f["x"], "y": f["y"]} if f["x"] is not None else {}
@@ -126,10 +175,11 @@ def main(argv=None):
             import threading as _t
             _t.Thread(target=state.save_frames_loop, daemon=True).start()
             def _after_start():
+                set_windows_icon(state.window)
                 try:
-                    from . import native_drag
-                    native_drag.configure(state.home, state.track_file, state.software())
-                    native_drag.install()
+                    m = drag_module()
+                    m.configure(state.home, state.track_file, state.software())
+                    m.install(state.window) if sys.platform == "win32" else m.install()
                 except Exception as e:
                     print("drag:", e)
             webview.start(_after_start)

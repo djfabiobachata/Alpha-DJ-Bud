@@ -1,6 +1,8 @@
 """In-app updates from GitHub releases.
 
-The installed app lives in ~/Library/Application Support/Alpha DJ Bud/app.
+The installed app lives in <home>/app: ~/Library/Application Support/Alpha DJ Bud
+on Mac, %LOCALAPPDATA%\\Alpha DJ Bud on Windows (started by "Alpha DJ Bud.pyw",
+which keeps the working folder outside app/ so the folder can be replaced).
 `check()` asks GitHub for the latest release; `install()` downloads it,
 verifies that the new code imports, swaps it in (keeping a backup) and
 installs any new requirements. The caller then restarts the app.
@@ -31,6 +33,42 @@ class UpdateError(Exception):
         super().__init__(code)
         self.code = code
         self.detail = detail
+
+
+WIN = sys.platform == "win32"
+LAUNCHER = "Alpha DJ Bud.pyw"
+
+
+def _console_python(python):
+    """python.exe next to pythonw.exe (pythonw has no output to read)."""
+    if WIN and python.lower().endswith("pythonw.exe"):
+        p = python[:-len("pythonw.exe")] + "python.exe"
+        if os.path.exists(p):
+            return p
+    return python
+
+
+def _hidden():
+    """No console window for helper processes on Windows."""
+    return {"creationflags": 0x08000000} if WIN else {}   # CREATE_NO_WINDOW
+
+
+def _replace_dir(src, dst, backup):
+    """dst -> backup, src -> dst. Windows refuses while a file is busy: retry."""
+    import time
+    shutil.rmtree(backup, ignore_errors=True)
+    for attempt in range(10):
+        try:
+            if os.path.exists(dst):
+                os.rename(dst, backup)
+            os.rename(src, dst)
+            return
+        except PermissionError as e:
+            if attempt == 9:
+                if not os.path.exists(dst) and os.path.exists(backup):
+                    os.rename(backup, dst)   # put the working version back
+                raise UpdateError("locked", str(e))
+            time.sleep(0.5)
 
 
 def parse_version(v):
@@ -114,7 +152,7 @@ def install(home, info=None, zip_bytes=None, python=None):
         if not info.get("available"):
             raise UpdateError("upToDate")
         zip_bytes = _get(info["zip"], timeout=120)
-    python = python or sys.executable
+    python = _console_python(python or sys.executable)
     tmp = tempfile.mkdtemp(prefix="adb-update-")
     try:
         root = _extract(zip_bytes, tmp)
@@ -130,7 +168,7 @@ def install(home, info=None, zip_bytes=None, python=None):
         # the new code must at least import before we switch to it
         r = subprocess.run([python, "-c", "import alpha_dj_bud.server, alpha_dj_bud.app;"
                             "import alpha_dj_bud as a; print(a.__version__)"],
-                           cwd=new_dir, capture_output=True, text=True, timeout=60)
+                           cwd=new_dir, capture_output=True, text=True, timeout=60, **_hidden())
         if r.returncode != 0:
             shutil.rmtree(new_dir, ignore_errors=True)
             raise UpdateError("verify", (r.stderr or r.stdout)[-500:])
@@ -139,14 +177,13 @@ def install(home, info=None, zip_bytes=None, python=None):
         new_req = os.path.join(new_dir, "requirements.txt")
         req_changed = (not os.path.exists(old_req) or
                        open(old_req, "rb").read() != open(new_req, "rb").read())
-        backup = app_dir + ".old"
-        shutil.rmtree(backup, ignore_errors=True)
-        if os.path.exists(app_dir):
-            os.rename(app_dir, backup)
-        os.rename(new_dir, app_dir)
+        _replace_dir(new_dir, app_dir, app_dir + ".old")
+        launcher = os.path.join(app_dir, "alpha_dj_bud", "launch_windows.pyw")
+        if WIN and os.path.exists(launcher):
+            shutil.copy2(launcher, os.path.join(home, LAUNCHER))
         if req_changed and os.path.exists(new_req):
             subprocess.run([python, "-m", "pip", "install", "--quiet", "-r", new_req],
-                           capture_output=True, timeout=600)
+                           capture_output=True, timeout=600, **_hidden())
         return new_version
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -155,6 +192,21 @@ def install(home, info=None, zip_bytes=None, python=None):
 def restart(home):
     """Start the freshly installed app in a new process and exit this one."""
     app_dir = os.path.join(home, "app")
+    if WIN:
+        pyw = sys.executable
+        if pyw.lower().endswith("python.exe") and os.path.exists(pyw[:-len("python.exe")] + "pythonw.exe"):
+            pyw = pyw[:-len("python.exe")] + "pythonw.exe"
+        launcher = os.path.join(home, LAUNCHER)
+        if os.path.exists(launcher):
+            code = "import time,runpy;time.sleep(1.5);runpy.run_path(%r, run_name='__main__')" % launcher
+            cwd = home
+        else:
+            code = "import time,runpy;time.sleep(1.5);runpy.run_module('alpha_dj_bud.app', run_name='__main__')"
+            cwd = app_dir if os.path.isdir(app_dir) else os.path.dirname(PACKAGE_DIR)
+        subprocess.Popen([pyw, "-c", code], cwd=cwd, close_fds=True,
+                         creationflags=0x00000008 | 0x00000200,   # DETACHED_PROCESS | NEW_PROCESS_GROUP
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        os._exit(0)
     bundle = os.path.expanduser("~/Applications/Alpha DJ Bud.app")
     if sys.platform == "darwin" and os.path.isdir(bundle):
         cmd = ["/bin/sh", "-c", "sleep 1.5; /usr/bin/open -n %s" % _sh(bundle)]

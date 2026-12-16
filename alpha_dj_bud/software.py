@@ -5,26 +5,31 @@ SOFTWARE = {
     "djay": {
         "name": "djay Pro",
         "bundles": ("com.algoriddim.djay",),
+        "exes": ("djay",),
         "hint": "~/Music/djay/djay Media Library.djayMediaLibrary",
     },
     "virtualdj": {
         "name": "VirtualDJ",
         "bundles": ("com.atomixproductions.virtualdj",),
+        "exes": ("virtualdj",),
         "hint": "~/Library/Application Support/VirtualDJ",
     },
     "rekordbox": {
         "name": "rekordbox",
         "bundles": ("com.pioneerdj.rekordboxdj", "com.pioneer.rekordbox"),
+        "exes": ("rekordbox",),
         "hint": "~/Library/Pioneer/rekordbox/master.db  (or an exported rekordbox.xml)",
     },
     "serato": {
         "name": "Serato DJ",
         "bundles": ("com.serato.",),
+        "exes": ("serato",),
         "hint": "~/Music/_Serato_",
     },
     "traktor": {
         "name": "Traktor Pro",
         "bundles": ("com.native-instruments.traktor", "com.native-instruments.Traktor"),
+        "exes": ("traktor",),
         "hint": "~/Documents/Native Instruments/Traktor 3.x.x/collection.nml",
     },
 }
@@ -38,6 +43,11 @@ def name(sw):
 
 def bundles(sw):
     return SOFTWARE.get(sw, SOFTWARE["djay"])["bundles"]
+
+
+def exes(sw):
+    """Words of the program's .exe name on Windows."""
+    return SOFTWARE.get(sw, SOFTWARE["djay"])["exes"]
 
 
 def find(sw, explicit=None):

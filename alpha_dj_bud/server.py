@@ -305,7 +305,7 @@ class AppState:
     # -- live BPM from the DJ software's decks ------------------------------------
     def live_bpm_loop(self, interval=1.0):
         from .deck_reader import DeckReader, DeckReaderError
-        reader = DeckReader(software.bundles(self.software()))
+        reader = DeckReader(software.bundles(self.software()), software.exes(self.software()))
         prompted = False
         while True:
             try:
@@ -335,7 +335,7 @@ class AppState:
                         reader.permission(prompt=True)
                     except Exception:
                         pass
-                time.sleep(60 if e.code in ("notMac", "noPyobjc") else 4)
+                time.sleep(60 if e.code in ("notMac", "noPyobjc", "noUia") else 4)
             except Exception as e:
                 self.live_status = {"ok": False, "error": "failed", "detail": str(e)}
                 time.sleep(4)
@@ -506,6 +506,7 @@ class AppState:
                 "autoUpdateCheck": self.settings.get("autoUpdateCheck", True),
                 "compact": self.settings["compact"],
                 "hasWindow": self.window is not None,
+                "platform": "win" if paths.IS_WIN else "mac",
                 "software": self.software_info(),
                 "db": {
                     "path": lib.path if lib else None,

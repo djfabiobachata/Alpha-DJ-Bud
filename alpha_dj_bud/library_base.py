@@ -78,7 +78,7 @@ def to_float(v):
 def file_id(path):
     """Track id for a file on disk: the same for every software and for the
     folders on the Mac, so learning follows the file."""
-    return "f:" + hashlib.md5(path.encode("utf-8")).hexdigest()[:20]
+    return "f:" + hashlib.md5(paths.norm(path).encode("utf-8")).hexdigest()[:20]
 
 
 def _norm_text(s):
