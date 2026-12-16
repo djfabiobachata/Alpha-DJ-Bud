@@ -198,6 +198,9 @@ On a **mixed night**, if you play a track that sits in another genre's folder, B
 ```
 alpha_dj_bud/
   software.py      the supported DJ software and how to open each library
+  paths.py         Mac / Windows folders, drive letters, file paths and URLs
+  native_drag_win.py  drag onto the deck on Windows (WinForms)
+  launch_windows.pyw  Windows launcher (Start menu / Desktop shortcut)
   library_base.py  what all libraries share (Apple Music, folders, files, now-playing matching)
   tsaf.py          decoder for djay's binary TSAF format
   djay_library.py  djay: folders, playlists, tracks, key/BPM, history (now playing)

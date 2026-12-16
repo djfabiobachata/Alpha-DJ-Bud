@@ -197,6 +197,9 @@ Nella **serata mista**, se metti un brano che sta nella cartella di un altro gen
 ```
 alpha_dj_bud/
   software.py      i software da DJ supportati e come aprire ogni libreria
+  paths.py         cartelle, lettere dei dischi, percorsi e indirizzi dei file su Mac / Windows
+  native_drag_win.py  trascinamento sul deck su Windows (WinForms)
+  launch_windows.pyw  avvio su Windows (collegamento nel menu Start / Desktop)
   library_base.py  la parte comune a tutte le librerie (Apple Music, cartelle, file, brano in onda)
   tsaf.py          decoder del formato binario TSAF di djay
   djay_library.py  djay: cartelle, playlist, brani, key/BPM, cronologia (now playing)
