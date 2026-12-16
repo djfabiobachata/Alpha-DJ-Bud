@@ -38,8 +38,11 @@ def work(window):
 
 app.brand_windows_process()
 w = webview.create_window("Alpha DJ Bud test", html="<title>ok</title><p>test</p>", on_top=True)
-threading.Timer(60, lambda: os._exit(3)).start()
+guard = threading.Timer(60, lambda: os._exit(3))   # never hang the check
+guard.daemon = True
+guard.start()
 webview.start(work, w)
+guard.cancel()
 print(json.dumps(report, indent=1, default=str))
 ok = report.get("installed") and report.get("drag", {}).get("ok") and not report.get("error")
 sys.exit(0 if ok else 1)
