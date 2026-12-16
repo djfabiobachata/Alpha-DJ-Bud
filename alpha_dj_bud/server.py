@@ -523,7 +523,7 @@ class AppState:
             "id": sw, "name": software.name(sw),
             "chosen": bool(self.settings.get("software")),
             "path": (self.settings.get("libraryPaths") or {}).get(sw) or "",
-            "hint": software.SOFTWARE[sw]["hint"],
+            "hint": software.hint(sw),
             "traktorPort": self.settings.get("traktorPort") or 8000,
             "list": [{"id": k, "name": software.name(k)} for k in software.ORDER],
         }

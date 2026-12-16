@@ -7,34 +7,46 @@ SOFTWARE = {
         "bundles": ("com.algoriddim.djay",),
         "exes": ("djay",),
         "hint": "~/Music/djay/djay Media Library.djayMediaLibrary",
+        "hint_win": r"%USERPROFILE%\Music\djay\djay Media Library",
     },
     "virtualdj": {
         "name": "VirtualDJ",
         "bundles": ("com.atomixproductions.virtualdj",),
         "exes": ("virtualdj",),
         "hint": "~/Library/Application Support/VirtualDJ",
+        "hint_win": r"%LOCALAPPDATA%\VirtualDJ  (or Documents\VirtualDJ)",
     },
     "rekordbox": {
         "name": "rekordbox",
         "bundles": ("com.pioneerdj.rekordboxdj", "com.pioneer.rekordbox"),
         "exes": ("rekordbox",),
         "hint": "~/Library/Pioneer/rekordbox/master.db  (or an exported rekordbox.xml)",
+        "hint_win": r"%APPDATA%\Pioneer\rekordbox\master.db  (or an exported rekordbox.xml)",
     },
     "serato": {
         "name": "Serato DJ",
         "bundles": ("com.serato.",),
         "exes": ("serato",),
         "hint": "~/Music/_Serato_",
+        "hint_win": r"%USERPROFILE%\Music\_Serato_",
     },
     "traktor": {
         "name": "Traktor Pro",
         "bundles": ("com.native-instruments.traktor", "com.native-instruments.Traktor"),
         "exes": ("traktor",),
         "hint": "~/Documents/Native Instruments/Traktor 3.x.x/collection.nml",
+        "hint_win": r"Documents\Native Instruments\Traktor 3.x.x\collection.nml",
     },
 }
 
 ORDER = ["djay", "virtualdj", "rekordbox", "serato", "traktor"]
+
+
+def hint(sw):
+    """Where the library usually is, for this system."""
+    from .paths import IS_WIN
+    d = SOFTWARE.get(sw, SOFTWARE["djay"])
+    return d.get("hint_win", d["hint"]) if IS_WIN else d["hint"]
 
 
 def name(sw):

@@ -249,8 +249,8 @@ class MixedNightAndLoadTest(unittest.TestCase):
         st.action("current", {"id": "t01"})
         sug = st.snapshot()["suggestions"]
         self.assertTrue(sug and all(s["hasFile"] for s in sug))
-        from urllib.parse import unquote
-        path = unquote(sug[0]["fileUrl"][len("file://"):])
+        from alpha_dj_bud.paths import from_file_url
+        path = from_file_url(sug[0]["fileUrl"])
         self.assertTrue(os.path.isfile(path), path)
         self.assertEqual(st.track_file(sug[0]["id"]), path)
         self.assertIsNone(st.track_file("t11"))

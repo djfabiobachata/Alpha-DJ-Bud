@@ -2,7 +2,7 @@
 
 🇬🇧 [English](README.md) · 🇮🇹 **Italiano**
 
-Assistente per DJ che suona su Mac con **djay Pro, VirtualDJ, rekordbox, Serato DJ (Lite / Pro) o Traktor Pro** e consiglia in tempo reale i prossimi brani per serate di **Bachata, Salsa e Zouk**.
+Assistente per DJ che suona su **Mac e Windows** con **djay Pro, VirtualDJ, rekordbox, Serato DJ (Lite / Pro) o Traktor Pro** e consiglia in tempo reale i prossimi brani per serate di **Bachata, Salsa e Zouk**.
 
 ![Alpha DJ Bud](docs/screenshot-full.png)
 
@@ -118,6 +118,20 @@ python3 -m alpha_dj_bud.app --browser  # nel browser
 python3 -m alpha_dj_bud.app --db "/percorso/MediaLibrary.db"
 ```
 
+## Installazione (Windows 10 / 11)
+
+1. Scarica lo ZIP dell'ultima release (o **Code → Download ZIP**) ed estrailo (tasto destro → **Estrai tutto**: non avviarlo da dentro lo ZIP).
+2. Fai **doppio clic** su `Install Alpha DJ Bud (Windows).bat`.
+   - Se Windows mostra "PC protetto da Windows", clicca **Ulteriori informazioni → Esegui comunque**. Compare perché l'installer non è firmato da uno sviluppatore registrato.
+   - L'installer ha bisogno di internet una volta. Se manca Python 3 lo installa per il tuo utente (con `winget`); se non è possibile apre python.org: installalo spuntando **Add python.exe to PATH**, poi riavvia l'installer.
+3. L'installer mette Alpha DJ Bud in `%LOCALAPPDATA%\Alpha DJ Bud`, aggiunge **Alpha DJ Bud** al **menu Start** e al **Desktop** con la sua icona, e lo apre. Dopo puoi cancellare la cartella scaricata.
+4. La prima volta scegli il tuo software da DJ (djay Pro, VirtualDJ, rekordbox, Serato DJ o Traktor Pro).
+
+Su Windows funziona tutto come su Mac: la finestra MINI sopra il software da DJ, il trascinamento sul deck (come un trascinamento da Esplora file), gli aggiornamenti dall'app, il BPM dal vivo (letto con UI Automation di Windows, quando il software da DJ lo mostra). Differenze:
+- **Apple Music / iTunes**: Bud legge il file XML della libreria. In iTunes attiva *Modifica → Preferenze → Avanzate → Condividi XML della libreria di iTunes con altre applicazioni*; in Apple Music usa *File → Libreria → Esporta libreria* e salvalo nella cartella **Musica**.
+- **Finestra propria**: serve Microsoft Edge WebView2, già presente in Windows 11 e in Windows 10 aggiornato. Senza, Bud si apre in una finestra di Edge.
+- Impostazioni, registro e quello che Bud ha imparato sono in `%LOCALAPPDATA%\Alpha DJ Bud`.
+
 ## Come funziona Bud Brain
 
 Bud Brain è la parte dell'app che **impara i tuoi gusti**. Tutto resta sul tuo Mac (`brain.json`), separato per ogni genere (Bachata, Salsa, Zouk), e niente viene inviato da nessuna parte.
@@ -211,7 +225,7 @@ Test: `python3 -m unittest discover -s tests -t .`
 
 ## Limiti noti
 
-- **Solo Mac**.
+- **Mac e Windows** (Windows 10 / 11). La versione Windows è provata in automatico sui computer Windows di GitHub (installer, librerie, percorsi); il trascinamento sul deck e il BPM dal vivo vanno ancora provati con il software da DJ vero.
 - I formati delle librerie di questi programmi non sono documentati ufficialmente. Un aggiornamento potrebbe cambiarli; in quel caso la spia accanto al nome del software diventa rossa.
 - **Traktor**: per il brano in onda serve il Broadcasting acceso (e Bud usa la sua porta: Traktor non può trasmettere nello stesso momento a un vero server radio); i nuovi brani e playlist compaiono dopo che Traktor salva la collezione.
 - **rekordbox**: con un XML esportato il brano in onda non è disponibile; impostalo con la ricerca.
