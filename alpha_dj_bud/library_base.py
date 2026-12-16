@@ -12,9 +12,8 @@ import os
 import re
 import sys
 import unicodedata
-from urllib.parse import quote, unquote, urlparse
-
-from . import camelot
+from . import camelot, paths
+from .paths import from_file_url, to_file_url
 
 TYPE_FOLDER = 0
 TYPE_PLAYLIST = 1
@@ -89,7 +88,7 @@ def _norm_text(s):
 
 
 def _norm_path(p):
-    return unicodedata.normalize("NFC", p or "")
+    return paths.norm(p)
 
 
 def _duration(text):
@@ -215,7 +214,7 @@ class BaseLibrary:
         t.djay_title = shown_title if shown_title is not None else t.title
         t.djay_artist = shown_artist if shown_artist is not None else t.artist
         self.tracks[tid] = t
-        self.locations[tid] = {"uris": ["file://" + quote(path)], "bookmark": None}
+        self.locations[tid] = {"uris": [to_file_url(path)], "bookmark": None}
         return tid
 
     def add_playlist(self, pid, name, parent=None, tracks=(), folder=False):
@@ -290,7 +289,7 @@ class BaseLibrary:
         for uid, loc in self.locations.items():
             for u in loc["uris"]:
                 if u.startswith("file:") and "/.file/id=" not in u:
-                    out[_norm_path(unquote(urlparse(u).path))] = uid
+                    out[_norm_path(from_file_url(u))] = uid
         return out
 
     def _merge_apple_music(self):
@@ -314,7 +313,7 @@ class BaseLibrary:
         def add_file(uid, d):
             if d["path"] and not any(u.startswith("file:") for u in self.locations.get(uid, {}).get("uris", [])):
                 loc = self.locations.setdefault(uid, {"uris": [], "bookmark": None})
-                loc["uris"].append("file://" + quote(d["path"]))
+                loc["uris"].append(to_file_url(d["path"]))
 
         ids = {}
         for pid, d in am["tracks"].items():
@@ -383,7 +382,7 @@ class BaseLibrary:
                 t.bpm = t.bpm or m.get("bpm")
                 if not any(u.startswith("file:") for u in self.locations.get(uid, {}).get("uris", [])):
                     self.locations.setdefault(uid, {"uris": [], "bookmark": None})["uris"].append(
-                        "file://" + quote(path))
+                        to_file_url(path))
                 ids[path] = uid
                 continue
             tid = file_id(_norm_path(path))
@@ -391,7 +390,7 @@ class BaseLibrary:
                       m.get("comments"), "", "file")
             t.djay_title, t.djay_artist = m["title"], m["artist"]
             self.tracks[tid] = t
-            self.locations[tid] = {"uris": ["file://" + quote(path)], "bookmark": None}
+            self.locations[tid] = {"uris": [to_file_url(path)], "bookmark": None}
             ids[path] = tid
 
         def add(node, parent):
@@ -479,14 +478,14 @@ class BaseLibrary:
             return None
         plain = [u for u in loc["uris"] if u.startswith("file:") and "/.file/id=" not in u]
         for u in plain:
-            path = unquote(urlparse(u).path)
+            path = from_file_url(u)
             if os.path.exists(path):
                 return path
         resolved = _resolve_macos(loc)
         if resolved:
             return resolved
         if plain:  # e.g. external drive not mounted: still return the path
-            return unquote(urlparse(plain[0]).path)
+            return from_file_url(plain[0])
         return None
 
     # -- now playing ---------------------------------------------------------------

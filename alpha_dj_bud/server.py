@@ -7,9 +7,9 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, quote, urlparse
+from urllib.parse import parse_qs, urlparse
 
-from . import __version__, recommender, software
+from . import __version__, paths, recommender, software
 from .learning import Brain
 
 GENRES = [
@@ -25,12 +25,7 @@ WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 
 
 def app_home():
-    env = os.environ.get("ALPHA_DJ_BUD_HOME")
-    if env:
-        return os.path.expanduser(env)
-    if sys.platform == "darwin":
-        return os.path.expanduser("~/Library/Application Support/Alpha DJ Bud")
-    return os.path.expanduser("~/.alpha-dj-bud")
+    return paths.app_home()
 
 
 def with_bpm(track, bpm):
@@ -467,7 +462,7 @@ class AppState:
             for item in suggestions:
                 fp = lib.file_path(item["id"]) if lib.has_file(item["id"]) else None
                 item["hasFile"] = bool(fp)
-                item["fileUrl"] = ("file://" + quote(fp)) if fp else None
+                item["fileUrl"] = paths.to_file_url(fp) if fp else None
             played = [lib.get(t).to_dict() for t in self.played[-12:] if lib and lib.get(t)]
             cur = current.to_dict() if current else None
             if cur:

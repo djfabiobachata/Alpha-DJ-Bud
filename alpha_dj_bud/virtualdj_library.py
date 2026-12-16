@@ -7,19 +7,24 @@ VirtualDJ keeps its home folder in ~/Library/Application Support/VirtualDJ
   Playlists/*.m3u       playlists of older versions
   History/*.m3u         one file per day, written while you play: the last
                         entry is the track on air
-External drives have their own /Volumes/<drive>/VirtualDJ/database.xml.
+External drives have their own <drive>/VirtualDJ/database.xml. On Windows
+the home folder is in AppData\\Local (or Documents).
 """
 import glob
 import os
 import re
 import xml.etree.ElementTree as ET
 from html import unescape
-from urllib.parse import unquote, urlparse
 
 from . import camelot
+from . import paths
 from .library_base import BaseLibrary, file_id, file_mtime, to_float, _norm_path
+from .paths import from_file_url
 
-HOME_CANDIDATES = ["~/Library/Application Support/VirtualDJ", "~/Documents/VirtualDJ"]
+def home_candidates():
+    """Mac: Application Support / Documents. Windows: AppData\\Local / Documents."""
+    return [os.path.join(paths.appdata(), "VirtualDJ"), os.path.join(paths.local_appdata(), "VirtualDJ"),
+            os.path.join(paths.documents_dir(), "VirtualDJ"), paths.home("Documents", "VirtualDJ")]
 AUDIO_EXT = (".mp3", ".m4a", ".aac", ".wav", ".aif", ".aiff", ".flac", ".ogg", ".alac", ".mp4")
 
 
@@ -29,7 +34,7 @@ def find_home(explicit=None):
         if os.path.isfile(p):
             p = os.path.dirname(p)
         return p if os.path.isfile(os.path.join(p, "database.xml")) else None
-    found = [os.path.expanduser(c) for c in HOME_CANDIDATES]
+    found = list(dict.fromkeys(home_candidates()))
     found = [p for p in found if os.path.isfile(os.path.join(p, "database.xml"))]
     if not found:
         return None
@@ -67,8 +72,8 @@ def parse_m3u(path):
         if line.startswith("#"):
             continue
         p = line
-        if p.startswith("file://"):
-            p = unquote(urlparse(p).path)
+        if p.startswith("file:"):
+            p = from_file_url(p)
         elif not os.path.isabs(p) and "://" not in p:
             p = os.path.normpath(os.path.join(base, p))
         out.append({"path": p, "title": meta.get("title"), "artist": meta.get("artist"),
@@ -88,7 +93,7 @@ class VirtualDJLibrary(BaseLibrary):
 
     def _databases(self):
         dbs = [os.path.join(self.path, "database.xml")]
-        dbs += sorted(glob.glob("/Volumes/*/VirtualDJ/database.xml"))
+        dbs += [os.path.join(d, "VirtualDJ", "database.xml") for d in paths.drives()]
         return [d for d in dbs if os.path.isfile(d)]
 
     def _list_files(self):

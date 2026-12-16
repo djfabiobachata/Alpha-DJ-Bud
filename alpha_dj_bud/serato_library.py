@@ -15,14 +15,11 @@ import glob
 import os
 import struct
 
-from . import camelot
+from . import camelot, paths
 from .library_base import BaseLibrary, file_id, file_mtime, to_float, _duration, _norm_path
 
-HOME = "~/Music/_Serato_"
-
-
 def find_home(explicit=None):
-    p = os.path.expanduser(explicit or HOME)
+    p = os.path.expanduser(explicit or os.path.join(paths.music_dir(), "_Serato_"))
     if os.path.basename(p) == "database V2":
         p = os.path.dirname(p)
     return p if os.path.isfile(os.path.join(p, "database V2")) else None
@@ -96,10 +93,11 @@ class SeratoLibrary(BaseLibrary):
 
     def _homes(self):
         """(serato folder, drive root) pairs: the Mac's and each drive's."""
-        homes = [(self.path, "/")]
-        for d in sorted(glob.glob("/Volumes/*/_Serato_")):
+        homes = [(self.path, paths.system_root())]
+        for root in paths.drives():
+            d = os.path.join(root, "_Serato_")
             if os.path.isfile(os.path.join(d, "database V2")) and os.path.realpath(d) != os.path.realpath(self.path):
-                homes.append((d, os.path.dirname(d)))
+                homes.append((d, root))
         return homes
 
     def _crates(self):
@@ -114,10 +112,7 @@ class SeratoLibrary(BaseLibrary):
 
     @staticmethod
     def _abs(rel, root):
-        rel = rel or ""
-        if rel.startswith("/"):
-            return rel
-        return os.path.join(root, rel)
+        return paths.join_root(root, rel)
 
     def _read(self):
         for home, root in self._homes():

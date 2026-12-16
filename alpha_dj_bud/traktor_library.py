@@ -20,10 +20,11 @@ import threading
 import time
 import xml.etree.ElementTree as ET
 
-from . import camelot
+from . import camelot, paths
 from .library_base import BaseLibrary, file_mtime, to_float
 
-HOME_GLOB = "~/Documents/Native Instruments/Traktor*"
+def home_glob():
+    return os.path.join(glob.escape(paths.documents_dir()), "Native Instruments", "Traktor*")
 BROADCAST_PORT = 8000
 
 
@@ -34,7 +35,7 @@ def find_collection(explicit=None):
             p = os.path.join(p, "collection.nml")
         return p if os.path.isfile(p) else None
     found = []
-    for d in glob.glob(os.path.expanduser(HOME_GLOB)):
+    for d in glob.glob(home_glob()):
         for name in ("collection.nml", "Collection.nml"):
             p = os.path.join(d, name)
             if os.path.isfile(p):
@@ -43,13 +44,19 @@ def find_collection(explicit=None):
     return max(found, key=file_mtime) if found else None
 
 
-def location_path(loc):
-    """Full path of a LOCATION element (VOLUME + DIR with '/:' separators + FILE)."""
+def location_path(loc, win=None):
+    """Full path of a LOCATION element (VOLUME + DIR with '/:' separators + FILE).
+    On Windows VOLUME is the drive letter ('C:'), on Mac the disk's name."""
     if loc is None:
         return None, None
     vol, d, f = loc.get("VOLUME") or "", loc.get("DIR") or "", loc.get("FILE") or ""
     if not f:
         return None, None
+    win = paths.IS_WIN if win is None else win
+    if win:
+        key = vol + d + f
+        drive = vol if vol.endswith(":") else (paths.system_root()[:2])
+        return paths.join_root(drive + "\\", d.replace("/:", "/") + f, win=True), key
     rel = d.replace("/:", "/") + f
     if not rel.startswith("/"):
         rel = "/" + rel

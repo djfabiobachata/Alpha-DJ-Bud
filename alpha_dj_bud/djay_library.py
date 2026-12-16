@@ -10,7 +10,7 @@ import glob
 import os
 import sqlite3
 
-from . import camelot, tsaf
+from . import camelot, paths, tsaf
 from .library_base import (TYPE_FOLDER, TYPE_PLAYLIST, BaseLibrary, Track,  # noqa: F401
                            _duration, _norm_text, _resolve_macos, bpm_from_text, _SPLIT_TITLE)
 
@@ -36,6 +36,9 @@ def find_database(explicit=None):
     found = []
     for pattern in DEFAULT_DB_CANDIDATES:
         found.extend(glob.glob(os.path.expanduser(pattern)))
+    # djay Pro for Windows: Music\djay\djay Media Library\MediaLibrary.db
+    for music in dict.fromkeys([paths.music_dir(), paths.home("Music")]):
+        found.extend(glob.glob(os.path.join(glob.escape(music), "djay", "djay Media Library", "MediaLibrary.db")))
     if not found:
         return None
     return max(found, key=_db_mtime)

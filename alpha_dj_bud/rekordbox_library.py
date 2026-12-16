@@ -18,12 +18,17 @@ import os
 import sqlite3
 import sys
 import xml.etree.ElementTree as ET
-from urllib.parse import unquote, urlparse
 
 from . import camelot
+from . import paths
 from .library_base import BaseLibrary, file_mtime, to_float
+from .paths import from_file_url
 
-DB = "~/Library/Pioneer/rekordbox/master.db"
+def default_db():
+    """Mac: ~/Library/Pioneer/rekordbox, Windows: %APPDATA%\\Pioneer\\rekordbox."""
+    if paths.IS_WIN:
+        return os.path.join(paths.appdata(), "Pioneer", "rekordbox", "master.db")
+    return paths.home("Library", "Pioneer", "rekordbox", "master.db")
 # published SQLCipher key of rekordbox 6/7 master.db (the same for everyone)
 DB_KEY = "402fd482c38817c35ffa8ffb8c7d93143b749e7d315df7a81732a1ff43608497"
 
@@ -31,7 +36,7 @@ ATTR_PLAYLIST, ATTR_FOLDER, ATTR_SMART = 0, 1, 4
 
 
 def find_database(explicit=None):
-    p = os.path.expanduser(explicit or DB)
+    p = os.path.expanduser(explicit or default_db())
     if os.path.isdir(p):
         p = os.path.join(p, "master.db")
     return p if os.path.isfile(p) else None
@@ -275,7 +280,7 @@ class RekordboxXmlLibrary(BaseLibrary):
             loc = t.get("Location") or ""
             if not loc.startswith("file:"):
                 continue
-            path = unquote(urlparse(loc).path)
+            path = from_file_url(loc)
             ids[t.get("TrackID")] = self.add_file_track(
                 path, t.get("Name") or "", t.get("Artist") or "", to_float(t.get("AverageBpm")),
                 camelot.parse(t.get("Tonality")), to_float(t.get("TotalTime")),
