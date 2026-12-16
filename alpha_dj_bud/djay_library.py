@@ -284,8 +284,7 @@ class DjayLibrary(BaseLibrary):
         p = self.now_playing_path()
         try:
             mtime = os.path.getmtime(p)
-            with open(p, encoding="utf-8", errors="replace") as f:
-                text = f.read()
+            text = paths.read_text(p)
         except OSError:
             return None, None
         info = {}

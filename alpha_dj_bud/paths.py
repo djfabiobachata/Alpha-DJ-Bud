@@ -104,6 +104,23 @@ def system_root():
     return "/"
 
 
+def read_text(path):
+    """Text of a small file written by another program, whatever its encoding:
+    UTF-8 / UTF-16 (with or without BOM) or the old Windows encoding."""
+    with open(path, "rb") as f:
+        data = f.read()
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return data.decode("utf-16", errors="replace")
+    if data.startswith(b"\xef\xbb\xbf"):
+        return data[3:].decode("utf-8", errors="replace")
+    if len(data) > 3 and data[1:2] == b"\x00" and data[3:4] == b"\x00":
+        return data.decode("utf-16-le", errors="replace")
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode("cp1252", errors="replace")
+
+
 # -- paths and file URLs ----------------------------------------------------------
 def norm(p, win=None):
     """Path in the form used to compare files: Unicode NFC; on Windows also

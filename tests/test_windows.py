@@ -64,6 +64,18 @@ class PathsTest(unittest.TestCase):
             self.assertRegex(d, r"^[A-Z]:\\$")
 
 
+class TextEncodingTest(unittest.TestCase):
+    def test_files_written_by_windows_programs(self):
+        tmp = tempfile.mkdtemp()
+        text = "Title: Obsesión\nArtist: Aventura\n"
+        for i, data in enumerate([text.encode("utf-8"), b"\xef\xbb\xbf" + text.encode("utf-8"),
+                                  text.encode("utf-16"), text.encode("utf-16-le"), text.encode("cp1252")]):
+            p = os.path.join(tmp, "%d.txt" % i)
+            with open(p, "wb") as f:
+                f.write(data)
+            self.assertEqual(paths.read_text(p).replace("\r", ""), text, i)
+
+
 class ItunesXmlTest(unittest.TestCase):
     def test_library_xml(self):
         from alpha_dj_bud.music_library import load_library_xml

@@ -118,12 +118,12 @@ def build(path, with_history=True, audio_dir=None):
             ad["keySignatureIndex"] = CAM_TO_IDX[cam]
         put("mediaItemAnalyzedData", tid, ad)
         if audio_dir and tid != "t11":  # t11 = streaming track, no local file
-            from urllib.parse import quote
+            from alpha_dj_bud.paths import to_file_url
             f = os.path.join(audio_dir, "%s - %s.mp3" % (artist, title))
             with open(f, "wb") as fh:
                 fh.write(b"ID3fake")
             put("localMediaItemLocations", tid, {"_class": "ADCMediaItemLocation", "uuid": tid,
-                                                  "sourceURIs": ["file://" + quote(f)]})
+                                                  "sourceURIs": [to_file_url(f)]})
 
     def playlist(uid, name, parent, items=None, children=None):
         o = {"_class": "ADCMediaItemPlaylist", "uuid": uid, "name": name}

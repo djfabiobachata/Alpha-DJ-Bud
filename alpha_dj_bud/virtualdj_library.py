@@ -58,8 +58,7 @@ def parse_m3u(path):
     out, meta = [], {}
     base = os.path.dirname(path)
     try:
-        with open(path, encoding="utf-8-sig", errors="replace") as f:
-            lines = f.read().splitlines()
+        lines = paths.read_text(path).splitlines()
     except OSError:
         return out
     for line in lines:

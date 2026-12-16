@@ -193,7 +193,7 @@ class BaseLibrary:
                        comments=None, genre=None, key_source=None, shown_title=None,
                        shown_artist=None):
         """Add (or return) the track for an audio file; returns its id."""
-        path = _norm_path(path)
+        path = unicodedata.normalize("NFC", path or "")   # keep its case: it is the real file
         tid = file_id(path)
         if tid in self.tracks:
             return tid

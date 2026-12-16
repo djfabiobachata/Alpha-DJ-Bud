@@ -269,7 +269,7 @@ class UpdaterTest(unittest.TestCase):
                         continue
                     for fn in files:
                         full = os.path.join(dp, fn)
-                        arc = "repo-abc123/" + os.path.relpath(full, root)
+                        arc = "repo-abc123/" + os.path.relpath(full, root).replace(os.sep, "/")
                         data = open(full, "rb").read()
                         if arc.endswith("alpha_dj_bud/__init__.py"):
                             data = ('__version__ = "%s"\n' % version).encode()
@@ -335,7 +335,7 @@ class UpdaterTest(unittest.TestCase):
 class NowPlayingFileTest(unittest.TestCase):
     def _write(self, db, title, artist, length="03:20"):
         p = os.path.join(os.path.dirname(db), "NowPlaying.txt")
-        with open(p, "w") as f:
+        with open(p, "w", encoding="utf-8") as f:
             f.write("Title: %s\nArtist: %s\nAlbum: X\nTime: %s\n" % (title, artist, length))
         t = time.time() + 1
         os.utime(p, (t, t))
